@@ -1,0 +1,984 @@
+openapi: 3.1.0
+info:
+  title: World Cup Betting Decision API
+  version: 0.1.0
+  summary: MVP API for pre-match prediction, tournament simulation, and manual betting workflows.
+servers:
+  - url: https://api.example.com
+    description: Production
+  - url: http://localhost:8000
+    description: Local development
+tags:
+  - name: Health
+  - name: Matches
+  - name: Predictions
+  - name: Tournament
+  - name: Bets
+  - name: Bankroll
+  - name: Admin
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                required: [status, timestamp]
+
+  /api/v1/matches:
+    get:
+      tags: [Matches]
+      summary: List matches in a time window
+      operationId: listMatches
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: edition
+          schema:
+            type: string
+            example: fifa-world-cup-2026
+        - in: query
+          name: stage
+          schema:
+            type: string
+            example: group
+      responses:
+        "200":
+          description: Match list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MatchSummary"
+                required: [items]
+
+  /api/v1/matches/{matchId}:
+    get:
+      tags: [Matches]
+      summary: Get match detail
+      operationId: getMatchDetail
+      parameters:
+        - $ref: "#/components/parameters/MatchId"
+      responses:
+        "200":
+          description: Match detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/predictions/{matchId}:
+    get:
+      tags: [Predictions]
+      summary: Get the latest current prediction for a match
+      operationId: getMatchPrediction
+      parameters:
+        - $ref: "#/components/parameters/MatchId"
+        - in: query
+          name: includeRecommendations
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Match prediction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredictionDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/predictions/{matchId}/score-matrix:
+    get:
+      tags: [Predictions]
+      summary: Get the score matrix for a match
+      operationId: getScoreMatrix
+      parameters:
+        - $ref: "#/components/parameters/MatchId"
+      responses:
+        "200":
+          description: Score matrix
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoreMatrixResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/tournaments/{tournamentSlug}/summary:
+    get:
+      tags: [Tournament]
+      summary: Get latest tournament simulation summary
+      operationId: getTournamentSummary
+      parameters:
+        - $ref: "#/components/parameters/TournamentSlug"
+      responses:
+        "200":
+          description: Tournament summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentSummary"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/tournaments/{tournamentSlug}/teams/{teamId}:
+    get:
+      tags: [Tournament]
+      summary: Get latest tournament probabilities for a team
+      operationId: getTournamentTeamSummary
+      parameters:
+        - $ref: "#/components/parameters/TournamentSlug"
+        - $ref: "#/components/parameters/TeamId"
+      responses:
+        "200":
+          description: Team tournament summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TournamentTeamSummary"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/tournaments/{tournamentSlug}/simulate:
+    post:
+      tags: [Tournament]
+      summary: Run a new tournament simulation
+      operationId: runTournamentSimulation
+      parameters:
+        - $ref: "#/components/parameters/TournamentSlug"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationRequest"
+      responses:
+        "202":
+          description: Simulation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  simulationRunId:
+                    type: integer
+                  status:
+                    type: string
+                    example: accepted
+                required: [simulationRunId, status]
+
+  /api/v1/bets/recommendations:
+    get:
+      tags: [Bets]
+      summary: List current bet recommendations
+      operationId: listBetRecommendations
+      parameters:
+        - in: query
+          name: matchId
+          schema:
+            type: integer
+        - in: query
+          name: playType
+          schema:
+            type: string
+        - in: query
+          name: minEdge
+          schema:
+            type: number
+            format: double
+            default: 0.02
+      responses:
+        "200":
+          description: Recommendation list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BetRecommendation"
+                required: [items]
+
+  /api/v1/bets/tickets:
+    post:
+      tags: [Bets]
+      summary: Create a draft or placed bet ticket
+      operationId: createBetTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBetTicketRequest"
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetTicket"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/bets/history:
+    get:
+      tags: [Bets]
+      summary: List ticket history
+      operationId: listBetHistory
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [draft, placed, settled, cancelled]
+      responses:
+        "200":
+          description: Bet history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BetTicket"
+                required: [items]
+
+  /api/v1/bankroll:
+    get:
+      tags: [Bankroll]
+      summary: Get bankroll snapshot and recent ledger entries
+      operationId: getBankroll
+      responses:
+        "200":
+          description: Bankroll
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankrollResponse"
+
+  /api/v1/admin/overrides:
+    post:
+      tags: [Admin]
+      summary: Create a manual override
+      operationId: createManualOverride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOverrideRequest"
+      responses:
+        "201":
+          description: Override created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManualOverride"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/admin/injuries:
+    post:
+      tags: [Admin]
+      summary: Upsert an injury or suspension note
+      operationId: upsertInjuryNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertInjuryRequest"
+      responses:
+        "201":
+          description: Injury note stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InjuryNote"
+
+  /api/v1/admin/lineups:
+    post:
+      tags: [Admin]
+      summary: Upload or replace an expected lineup snapshot
+      operationId: upsertExpectedLineup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertLineupRequest"
+      responses:
+        "201":
+          description: Lineup snapshot stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LineupSnapshot"
+
+  /api/v1/admin/recompute/{matchId}:
+    post:
+      tags: [Admin]
+      summary: Recompute features, prediction, and recommendations for a match
+      operationId: recomputeMatch
+      parameters:
+        - $ref: "#/components/parameters/MatchId"
+      responses:
+        "202":
+          description: Recompute queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  matchId:
+                    type: integer
+                  status:
+                    type: string
+                    example: queued
+                required: [matchId, status]
+
+components:
+  parameters:
+    MatchId:
+      in: path
+      name: matchId
+      required: true
+      schema:
+        type: integer
+    TeamId:
+      in: path
+      name: teamId
+      required: true
+      schema:
+        type: integer
+    TournamentSlug:
+      in: path
+      name: tournamentSlug
+      required: true
+      schema:
+        type: string
+        example: fifa-world-cup-2026
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required: [code, message]
+
+    TeamRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        fifaCode:
+          type: string
+      required: [id, name]
+
+    MatchSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        kickoffAt:
+          type: string
+          format: date-time
+        stage:
+          type: string
+        groupName:
+          type: string
+          nullable: true
+        homeTeam:
+          $ref: "#/components/schemas/TeamRef"
+        awayTeam:
+          $ref: "#/components/schemas/TeamRef"
+        currentPrediction:
+          type: object
+          nullable: true
+          properties:
+            homeWin:
+              type: number
+            draw:
+              type: number
+            awayWin:
+              type: number
+            bestPlay:
+              type: string
+              nullable: true
+      required: [id, kickoffAt, stage, homeTeam, awayTeam]
+
+    MatchDetail:
+      allOf:
+        - $ref: "#/components/schemas/MatchSummary"
+        - type: object
+          properties:
+            venueName:
+              type: string
+            venueCity:
+              type: string
+            status:
+              type: string
+            result:
+              type: object
+              nullable: true
+              properties:
+                homeScoreFt:
+                  type: integer
+                awayScoreFt:
+                  type: integer
+            latestOdds:
+              type: array
+              items:
+                $ref: "#/components/schemas/OddsSnapshot"
+            latestPayouts:
+              type: array
+              items:
+                $ref: "#/components/schemas/PayoutSnapshot"
+
+    OddsSnapshot:
+      type: object
+      properties:
+        provider:
+          type: string
+        capturedAt:
+          type: string
+          format: date-time
+        marketType:
+          type: string
+        selection:
+          type: string
+        lineValue:
+          type: number
+          nullable: true
+        oddsDecimal:
+          type: number
+      required: [provider, capturedAt, marketType, selection, oddsDecimal]
+
+    PayoutSnapshot:
+      type: object
+      properties:
+        playType:
+          type: string
+        selection:
+          type: string
+        payoutValue:
+          type: number
+        isFloating:
+          type: boolean
+        capturedAt:
+          type: string
+          format: date-time
+      required: [playType, selection, payoutValue, isFloating, capturedAt]
+
+    ExplanationFactor:
+      type: object
+      properties:
+        label:
+          type: string
+        direction:
+          type: string
+          enum: [home, away, neutral]
+        impactScore:
+          type: number
+        detail:
+          type: string
+      required: [label, direction, impactScore]
+
+    ScorelineProbability:
+      type: object
+      properties:
+        score:
+          type: string
+          example: "1:0"
+        probability:
+          type: number
+      required: [score, probability]
+
+    MatchMarket:
+      type: object
+      properties:
+        playType:
+          type: string
+        selection:
+          type: string
+        modelProbability:
+          type: number
+        fairOdds:
+          type: number
+          nullable: true
+        marketOdds:
+          type: number
+          nullable: true
+        payoutValue:
+          type: number
+          nullable: true
+        impliedProbability:
+          type: number
+          nullable: true
+        edge:
+          type: number
+          nullable: true
+        expectedValue:
+          type: number
+          nullable: true
+        stakeRatio:
+          type: number
+          nullable: true
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+          nullable: true
+      required: [playType, selection, modelProbability]
+
+    PredictionDetail:
+      type: object
+      properties:
+        matchId:
+          type: integer
+        predictionId:
+          type: integer
+        predictedAt:
+          type: string
+          format: date-time
+        modelVersion:
+          type: string
+        expectedGoals:
+          type: object
+          properties:
+            home:
+              type: number
+            away:
+              type: number
+          required: [home, away]
+        result90m:
+          type: object
+          properties:
+            homeWin:
+              type: number
+            draw:
+              type: number
+            awayWin:
+              type: number
+          required: [homeWin, draw, awayWin]
+        qualifyProbabilities:
+          type: object
+          nullable: true
+          properties:
+            home:
+              type: number
+            away:
+              type: number
+        topScorelines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScorelineProbability"
+        markets:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatchMarket"
+        explanations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExplanationFactor"
+      required:
+        [matchId, predictionId, predictedAt, modelVersion, expectedGoals, result90m, topScorelines, markets, explanations]
+
+    ScoreMatrixCell:
+      type: object
+      properties:
+        homeGoals:
+          type: integer
+        awayGoals:
+          type: integer
+        probability:
+          type: number
+      required: [homeGoals, awayGoals, probability]
+
+    ScoreMatrixResponse:
+      type: object
+      properties:
+        matchId:
+          type: integer
+        maxGoals:
+          type: integer
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreMatrixCell"
+      required: [matchId, maxGoals, cells]
+
+    TournamentSummary:
+      type: object
+      properties:
+        tournamentSlug:
+          type: string
+        simulationRunId:
+          type: integer
+        iterations:
+          type: integer
+        generatedAt:
+          type: string
+          format: date-time
+        topChampionProbabilities:
+          type: array
+          items:
+            $ref: "#/components/schemas/TournamentTeamSummary"
+      required: [tournamentSlug, simulationRunId, iterations, generatedAt, topChampionProbabilities]
+
+    TournamentTeamSummary:
+      type: object
+      properties:
+        team:
+          $ref: "#/components/schemas/TeamRef"
+        groupFinishProbabilities:
+          type: object
+          additionalProperties:
+            type: number
+        advanceGroup:
+          type: number
+        roundOf32:
+          type: number
+        roundOf16:
+          type: number
+        quarterfinal:
+          type: number
+        semifinal:
+          type: number
+        final:
+          type: number
+        champion:
+          type: number
+      required: [team, groupFinishProbabilities]
+
+    SimulationRequest:
+      type: object
+      properties:
+        modelVersionId:
+          type: integer
+        iterations:
+          type: integer
+          default: 100000
+        includeThirdPlaceLogic:
+          type: boolean
+          default: true
+      required: [modelVersionId, iterations]
+
+    BetRecommendation:
+      type: object
+      properties:
+        id:
+          type: integer
+        matchId:
+          type: integer
+        playType:
+          type: string
+        selection:
+          type: string
+        modelProbability:
+          type: number
+        impliedProbability:
+          type: number
+          nullable: true
+        edge:
+          type: number
+        expectedValue:
+          type: number
+        stakeRatio:
+          type: number
+        suggestedStake:
+          type: number
+          nullable: true
+        confidenceBand:
+          type: string
+          enum: [low, medium, high]
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        rationale:
+          type: array
+          items:
+            type: string
+      required:
+        [id, matchId, playType, selection, modelProbability, edge, expectedValue, stakeRatio, confidenceBand, riskLevel]
+
+    CreateBetTicketItem:
+      type: object
+      properties:
+        recommendationId:
+          type: integer
+        stakeAmount:
+          type: number
+      required: [recommendationId, stakeAmount]
+
+    CreateBetTicketRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [draft, placed]
+          default: draft
+        ticketType:
+          type: string
+          enum: [single, parlay]
+          default: single
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreateBetTicketItem"
+      required: [items]
+
+    BetTicketItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        recommendationId:
+          type: integer
+        matchId:
+          type: integer
+        playType:
+          type: string
+        selection:
+          type: string
+        stakeAmount:
+          type: number
+        resultStatus:
+          type: string
+      required: [id, recommendationId, matchId, playType, selection, stakeAmount, resultStatus]
+
+    BetTicket:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+        ticketType:
+          type: string
+        totalStake:
+          type: number
+        expectedValue:
+          type: number
+          nullable: true
+        expectedRoi:
+          type: number
+          nullable: true
+        resultPnl:
+          type: number
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BetTicketItem"
+      required: [id, status, ticketType, totalStake, items]
+
+    LedgerEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        txnTime:
+          type: string
+          format: date-time
+        txnType:
+          type: string
+        amount:
+          type: number
+        balanceAfter:
+          type: number
+        noteText:
+          type: string
+          nullable: true
+      required: [id, txnTime, txnType, amount, balanceAfter]
+
+    BankrollResponse:
+      type: object
+      properties:
+        currentBalance:
+          type: number
+        currencyCode:
+          type: string
+        recentEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerEntry"
+      required: [currentBalance, currencyCode, recentEntries]
+
+    CreateOverrideRequest:
+      type: object
+      properties:
+        targetType:
+          type: string
+          enum: [match, injury_note, squad_snapshot, odds_snapshot, payout_snapshot, prediction]
+        targetId:
+          type: integer
+        fieldName:
+          type: string
+        oldValue:
+          nullable: true
+        newValue:
+          nullable: false
+        reason:
+          type: string
+        operatorName:
+          type: string
+      required: [targetType, targetId, fieldName, newValue, reason, operatorName]
+
+    ManualOverride:
+      type: object
+      properties:
+        id:
+          type: integer
+        targetType:
+          type: string
+        targetId:
+          type: integer
+        fieldName:
+          type: string
+        reason:
+          type: string
+        operatorName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, targetType, targetId, fieldName, reason, operatorName, createdAt]
+
+    UpsertInjuryRequest:
+      type: object
+      properties:
+        teamId:
+          type: integer
+        playerName:
+          type: string
+        status:
+          type: string
+          enum: [fit, doubtful, injured, suspended, out]
+        expectedReturnAt:
+          type: string
+          format: date
+          nullable: true
+        severity:
+          type: string
+          nullable: true
+        source:
+          type: string
+        noteText:
+          type: string
+          nullable: true
+      required: [teamId, playerName, status, source]
+
+    InjuryNote:
+      type: object
+      properties:
+        id:
+          type: integer
+        teamId:
+          type: integer
+        playerName:
+          type: string
+        status:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, teamId, playerName, status, updatedAt]
+
+    UpsertLineupRequest:
+      type: object
+      properties:
+        matchId:
+          type: integer
+        teamId:
+          type: integer
+        source:
+          type: string
+        capturedAt:
+          type: string
+          format: date-time
+        formation:
+          type: string
+          nullable: true
+        expectedLineup:
+          type: array
+          items:
+            type: object
+        bench:
+          type: array
+          items:
+            type: object
+      required: [matchId, teamId, source, capturedAt, expectedLineup, bench]
+
+    LineupSnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        matchId:
+          type: integer
+        teamId:
+          type: integer
+        capturedAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+        formation:
+          type: string
+          nullable: true
+      required: [id, matchId, teamId, capturedAt, source]

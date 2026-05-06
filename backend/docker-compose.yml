@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: worldcup_betting
+      POSTGRES_USER: worldcup
+      POSTGRES_PASSWORD: worldcup
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U worldcup -d worldcup_betting"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://worldcup:worldcup@postgres:5432/worldcup_betting
+    command: ["python", "scripts/run_migrations.py"]
+
+  api:
+    build:
+      context: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql+psycopg://worldcup:worldcup@postgres:5432/worldcup_betting
+      CREATE_TABLES_ON_STARTUP: "false"
+      RUN_SCHEDULER_IN_API: "false"
+      REPORTS_DIR: /app/reports
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./reports:/app/reports
+
+  scheduler:
+    build:
+      context: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql+psycopg://worldcup:worldcup@postgres:5432/worldcup_betting
+      CREATE_TABLES_ON_STARTUP: "false"
+      REPORTS_DIR: /app/reports
+    command: ["python", "scripts/run_scheduler.py"]
+    volumes:
+      - ./reports:/app/reports
+
+volumes:
+  postgres-data:

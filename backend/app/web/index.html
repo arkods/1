@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2026 世界杯比分预测</title>
+    <link rel="stylesheet" href="/static/styles.css?v=20260505-2" />
+    <script src="/static/app.js?v=20260505-2" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="command-bar">
+        <div class="brand-block">
+          <div class="brand-kicker">世界杯比分看板</div>
+          <h1>2026 世界杯比分预测</h1>
+          <p id="summaryText">只保留未来比赛比分预测和历史成功率。</p>
+        </div>
+        <div class="status-block">
+          <div class="status-row">
+            <span id="refreshStatusPill" class="status-pill neutral">空闲</span>
+            <span class="inline-meta">刷新 <strong id="lastRefreshAt">--</strong></span>
+          </div>
+          <div class="status-row compact">
+            <span class="inline-meta">评估更新 <strong id="lastEvaluatedAt">--</strong></span>
+          </div>
+        </div>
+      </header>
+
+      <section class="action-strip">
+        <button type="button" class="action-button primary" id="refreshButton">刷新全部</button>
+        <span class="inline-meta">进度 <strong id="refreshProgressText">0%</strong></span>
+        <span class="inline-meta">比赛 <strong id="updatedMatchesText">0 / 0</strong></span>
+      </section>
+
+      <section class="metric-strip" id="metrics"></section>
+
+      <main class="workspace">
+        <div class="dashboard-grid">
+          <section class="panel span-12">
+            <div class="panel-head">
+              <div>
+                <h2>2026 未来世界杯比赛</h2>
+                <div class="panel-subtitle">点击刷新后，后台会同步赛程、更新球队强度、重新生成比分预测，并异步刷新这里的每场预测。</div>
+              </div>
+            </div>
+            <div class="panel-body" id="matchesPanel"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+
+    <div id="reasonDrawer" class="drawer" aria-hidden="true">
+      <div class="drawer-backdrop" id="reasonDrawerBackdrop"></div>
+      <aside class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <div class="drawer-kicker">比分理由</div>
+            <h3 id="reasonTitle">比赛理由</h3>
+            <div class="drawer-subtitle" id="reasonSubtitle">--</div>
+          </div>
+          <button type="button" class="icon-button" id="reasonCloseButton" aria-label="关闭" title="关闭">×</button>
+        </div>
+        <div class="drawer-body" id="reasonBody"></div>
+      </aside>
+    </div>
+  </body>
+</html>

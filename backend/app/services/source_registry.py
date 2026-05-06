@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+from typing import Any
+
+from app.core.config import Settings
+from app.services.display import label_source_mode, label_source_name
+
+
+def source_catalog(settings: Settings) -> list[dict[str, Any]]:
+    return [
+        {
+            "key": "football-data",
+            "name": label_source_name("football-data"),
+            "category": "赛程/赛果",
+            "mode": "api",
+            "enabled": bool(settings.football_data_api_key),
+            "configured": bool(settings.football_data_api_key),
+            "detail": "国际付费赛程源，用于补充公开源在世界杯与预选赛窗口上的缺口。",
+        },
+        {
+            "key": "espn-public",
+            "name": label_source_name("espn-public"),
+            "category": "赛程/赛果",
+            "mode": "public",
+            "enabled": not settings.football_data_api_key,
+            "configured": True,
+            "detail": "默认公开赛程与赛果来源，无需密钥即可每日自动更新。",
+        },
+        {
+            "key": "espn-history",
+            "name": label_source_name("espn-history"),
+            "category": "历史数据",
+            "mode": "public",
+            "enabled": True,
+            "configured": True,
+            "detail": "用于历史赛果回补，支持模型训练、校准和回测。",
+        },
+        {
+            "key": "odds-api",
+            "name": label_source_name("odds-api"),
+            "category": "赔率",
+            "mode": "api",
+            "enabled": bool(settings.odds_api_key),
+            "configured": bool(settings.odds_api_key),
+            "detail": "国际赔率 API，优先补齐未来比赛的 h2h、totals 和 spreads 价格。",
+        },
+        {
+            "key": "sporttery-public",
+            "name": label_source_name("sporttery-public"),
+            "category": "赔率/奖金",
+            "mode": "public",
+            "enabled": not settings.odds_api_key or not settings.payout_source_file,
+            "configured": True,
+            "detail": "当前系统的核心实战价格来源，同时覆盖竞彩赔率和奖金快照。",
+        },
+        {
+            "key": "open-meteo",
+            "name": label_source_name("open-meteo"),
+            "category": "天气",
+            "mode": "public",
+            "enabled": True,
+            "configured": True,
+            "detail": "公开天气源，用于补充赛前温度、降雨、风速与天气码。",
+        },
+        {
+            "key": "api-football",
+            "name": label_source_name("api-football"),
+            "category": "阵容/伤停",
+            "mode": "api",
+            "enabled": bool(settings.api_football_api_key),
+            "configured": bool(settings.api_football_api_key),
+            "detail": "用于补充首发、替补、阵型、伤停等赛前上下文。",
+        },
+        {
+            "key": "sportmonks",
+            "name": label_source_name("sportmonks"),
+            "category": "阵容/伤停/球员",
+            "mode": "api",
+            "enabled": bool(settings.sportmonks_api_token),
+            "configured": bool(settings.sportmonks_api_token),
+            "detail": "Sportmonks 球员、首发、阵型、sidelined/sidelinedHistory 备选源；配置 token 后可补强 API-Football。",
+        },
+        {
+            "key": "footio",
+            "name": label_source_name("footio"),
+            "category": "球员状态/身价",
+            "mode": "api",
+            "enabled": bool(settings.footio_api_key),
+            "configured": bool(settings.footio_api_key),
+            "detail": "foot.io 球员伤病史、市场身价、转会与赛季状态源；配置 key 后进入球员状态层。",
+        },
+        {
+            "key": "statsbomb-open-data",
+            "name": label_source_name("statsbomb-open-data"),
+            "category": "事件/xG",
+            "mode": "public",
+            "enabled": settings.statsbomb_open_data_enabled,
+            "configured": settings.statsbomb_open_data_enabled,
+            "detail": "StatsBomb Open Data 事件级公开数据；用于补充射门、xG、阵容和事件统计研究特征。",
+        },
+        {
+            "key": "rsssf",
+            "name": label_source_name("rsssf"),
+            "category": "历史校验",
+            "mode": "public",
+            "enabled": True,
+            "configured": True,
+            "detail": "RSSSF 世界杯历史档案；主要用于早期世界杯结果交叉校验和缺口报告。",
+        },
+        {
+            "key": "fifa-rankings-file",
+            "name": label_source_name("fifa-rankings-file"),
+            "category": "排名",
+            "mode": "file",
+            "enabled": bool(settings.fifa_rankings_source_file),
+            "configured": bool(settings.fifa_rankings_source_file),
+            "detail": "本地 FIFA 排名文件，可作为官方排名输入。",
+        },
+        {
+            "key": "elo-ratings-public",
+            "name": label_source_name("elo-ratings-public"),
+            "category": "排名",
+            "mode": "public",
+            "enabled": not settings.fifa_rankings_source_file,
+            "configured": True,
+            "detail": "默认公开 Elo 强度源，已接入并支持自动刷新。",
+        },
+        {
+            "key": "payout-file",
+            "name": label_source_name("payout-file"),
+            "category": "奖金",
+            "mode": "file",
+            "enabled": bool(settings.payout_source_file),
+            "configured": bool(settings.payout_source_file),
+            "detail": "本地奖金文件，可替代或补充公开奖金数据。",
+        },
+        {
+            "key": "openfootball-github",
+            "name": label_source_name("openfootball-github"),
+            "category": "历史仓",
+            "mode": "public",
+            "enabled": True,
+            "configured": True,
+            "detail": "OpenFootball 文本历史仓，可回补历届世界杯赛程赛果。",
+        },
+        {
+            "key": "fjelstul-github",
+            "name": label_source_name("fjelstul-github"),
+            "category": "历史仓",
+            "mode": "public",
+            "enabled": True,
+            "configured": True,
+            "detail": "Fjelstul 结构化世界杯历史数据，适合批量导入。",
+        },
+        {
+            "key": "internal",
+            "name": label_source_name("internal"),
+            "category": "建模/回测",
+            "mode": "internal",
+            "enabled": True,
+            "configured": True,
+            "detail": "内部预测、推荐、回测、覆盖诊断与就绪度流水线。",
+        },
+    ]
+
+
+def decorate_source_mode(entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **entry,
+        "modeLabel": label_source_mode(str(entry["mode"])),
+    }
